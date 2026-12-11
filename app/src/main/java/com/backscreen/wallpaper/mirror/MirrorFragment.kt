@@ -115,9 +115,12 @@ class MirrorFragment : Fragment(R.layout.fragment_mirror), Refreshable {
         val apps = pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
             .filter { it.activityInfo.packageName != context.packageName }
             .distinctBy { it.activityInfo.packageName }.sortedBy { it.loadLabel(pm).toString().lowercase() }
+        val prefs = context.getSharedPreferences("rear_app_favorites", Context.MODE_PRIVATE)
+        val favorites = prefs.getStringSet("packages", emptySet()).orEmpty()
+        val ordered = apps.sortedByDescending { it.activityInfo.packageName in favorites }
         androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle("App sul display posteriore")
-            .setItems(apps.map { it.loadLabel(pm).toString() }.toTypedArray()) { _, index ->
-                val pkg = apps[index].activityInfo.packageName
+            .setItems(ordered.map { (if (it.activityInfo.packageName in favorites) "★ " else "") + it.loadLabel(pm).toString() }.toTypedArray()) { _, index ->
+                val pkg = ordered[index].activityInfo.packageName
                 val launch = pm.getLaunchIntentForPackage(pkg) ?: return@setItems
                 try {
                     startActivity(launch)
@@ -125,6 +128,20 @@ class MirrorFragment : Fragment(R.layout.fragment_mirror), Refreshable {
                 } catch (e: Exception) {
                     android.widget.Toast.makeText(context, "Impossibile aprire l'app", android.widget.Toast.LENGTH_SHORT).show()
                 }
+            }.setNeutralButton("Preferiti") { _, _ ->
+                val selected = favorites.toMutableSet()
+                androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Scegli le app preferite")
+                    .setMultiChoiceItems(apps.map { it.loadLabel(pm).toString() }.toTypedArray(),
+                        BooleanArray(apps.size) { apps[it].activityInfo.packageName in selected }) { _, index, checked ->
+                        val pkg = apps[index].activityInfo.packageName
+                        if (checked) selected.add(pkg) else selected.remove(pkg)
+                    }
+                    .setPositiveButton("Salva") { _, _ ->
+                        prefs.edit().putStringSet("packages", selected).apply()
+                        selectRearApp()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null).show()
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
