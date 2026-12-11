@@ -57,6 +57,8 @@ android {
         // "Use the KTX extension" (60 warnings) would drown the useful ones, and edit {} would
         // hide the deliberate commit() calls.
         disable += setOf("UseKtx", "KtxExtensionAvailable")
+        // Partial Italian localization intentionally falls back to default strings.
+        disable += "MissingTranslation"
     }
 
     testOptions {
