@@ -303,6 +303,7 @@ class RearHostActivity : Activity() {
     private fun addNotifications(root: FrameLayout, display: Display) {
         val camera = BackScreen.cameraInsets(display)
         notifications = NotificationLayer(this).apply {
+            onMessageTap = { this@RearHostActivity.replyToWhatsApp(it) }
             setPadding(camera.left, camera.top, camera.right, camera.bottom)
             isLit = { this@RearHostActivity.isLit() }
             onShownChanged = { this@RearHostActivity.onShownChanged() }
@@ -317,6 +318,28 @@ class RearHostActivity : Activity() {
             }
         }
         root.addView(notifications)
+    }
+
+    private fun replyToWhatsApp(note: ShownNotification) {
+        if (!onRear || PhoneLock.isLocked(this) || !RearNotificationListener.canReply(note.key)) return
+        val field = android.widget.EditText(this).apply {
+            hint = "Scrivi un messaggio"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        }
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("Rispondi su WhatsApp")
+            .setView(field)
+            .setNegativeButton("Annulla", null)
+            .setPositiveButton("Invia", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (PhoneLock.isLocked(this)) { dialog.dismiss(); return@setOnClickListener }
+                if (RearNotificationListener.reply(note.key, field.text.toString())) dialog.dismiss()
+                else field.error = "Risposta non disponibile o messaggio vuoto"
+            }
+        }
+        dialog.show()
     }
 
     /** The clock fades out while the charging animation or the notification list shows over it. */
