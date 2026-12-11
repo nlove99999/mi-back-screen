@@ -23,6 +23,7 @@
         Asked for once, when Quick Switch is switched on; the app works without it.
     -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!--
         Quick Switch says which app it moved ("YouTube is on the back screen"). This lets the
