@@ -114,11 +114,23 @@ object RearCommands {
     fun clearRearTimeout() = run(CMD, "settings", "delete", "system", REAR_TIMEOUT)
 
     /** The back screen's density: "Physical density: 450", then "Override density: 260" if set. */
-    fun rearImePolicy(displayId: Int) = read(CMD, "window", "get-display-ime-policy", displayId.toString())
+    fun rearImePolicy(displayId: Int): String? {
+        if (!isReady()) return null
+        return try {
+            val result = exec(TIMEOUT_MS) {
+                newProcess(arrayOf(CMD, "window", "get-display-ime-policy", "-d", displayId.toString()))
+            }
+            BackScreen.log("Keyboard policy read: exit=${result.code}, out=${result.out.trim().take(240)}, err=${result.err.trim().take(240)}")
+            if (result.code == 0) result.out else null
+        } catch (e: Exception) {
+            BackScreen.log("Keyboard policy read error: ${e.message}")
+            null
+        }
+    }
 
     fun setRearImePolicy(displayId: Int, policy: String): String {
         if (policy !in setOf("local", "fallback", "hide")) return "failed: invalid IME policy"
-        return run(CMD, "window", "set-display-ime-policy", displayId.toString(), policy)
+        return run(CMD, "window", "set-display-ime-policy", "-d", displayId.toString(), policy)
     }
 
     fun rearDensity(displayId: Int) = read(CMD, "window", "density", "-d", displayId.toString())
