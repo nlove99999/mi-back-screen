@@ -69,6 +69,25 @@ class MirrorFragment : Fragment(R.layout.fragment_mirror), Refreshable {
         orientationChips = view.findViewById(R.id.orientationChips)
 
         view.findViewById<Button>(R.id.selectRearApp).setOnClickListener { selectRearApp() }
+        lentText.setOnLongClickListener {
+            val context = ctx.applicationContext
+            val lend = RearState.lendFor(context, LendReason.QUICK_SWITCH)
+            val rear = BackScreen.rearIdOrLastKnown(context)
+            if (lend != null && rear != null && rear != 0) {
+                androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Test scrittura posteriore")
+                    .setMessage("Apri prima un campo di testo vuoto sul display posteriore. Verrà inserito Test123, senza inviare il messaggio.")
+                    .setPositiveButton("Prova") { _, _ ->
+                        kotlin.concurrent.thread {
+                            if (RearState.lendFor(context, LendReason.QUICK_SWITCH) == lend) {
+                                val result = com.backscreen.wallpaper.core.RearCommands.testRearText(rear)
+                                BackScreen.log("Rear text test: $result")
+                            }
+                        }
+                    }.setNegativeButton(android.R.string.cancel, null).show()
+            }
+            true
+        }
         mainSwitch.onCheckedChange = ::switched
         addTileButton.setOnClickListener { addTile() }
         view.findViewById<Button>(R.id.bringBackButton).setOnClickListener {
