@@ -13,12 +13,27 @@ import android.widget.Toast
 import com.backscreen.wallpaper.core.BackScreen
 
 class RearLauncherActivity : Activity() {
+    private var launching = false
+
     private fun buttonLaunch(rear: Int, component: String) {
+        if (launching) return
+        launching = true
+        val pkg = component.substringBefore("/")
+        val app = applicationContext
         kotlin.concurrent.thread {
-            val result = com.backscreen.wallpaper.core.RearCommands.launchRearApp(rear, component)
-            BackScreen.log("Rear launcher Shizuku launch: " + component + ": " + result)
+            val result = com.backscreen.wallpaper.core.RearCommands.launchRearAppOnMain(component)
+            BackScreen.log("Rear menu main launch: " + pkg + ": " + result)
             runOnUiThread {
-                if (result != "ok") Toast.makeText(this, "Apertura non riuscita: " + result, Toast.LENGTH_LONG).show()
+                if (result != "ok") {
+                    launching = false
+                    Toast.makeText(this, "Apertura non riuscita: " + result, Toast.LENGTH_LONG).show()
+                } else {
+                    finish()
+                    BackScreen.mainHandler.postDelayed({
+                        com.backscreen.wallpaper.core.KeeperService.start(app,
+                            com.backscreen.wallpaper.core.KeeperService.ACTION_SEND_SELECTED, pkg)
+                    }, 1800L)
+                }
             }
         }
     }
