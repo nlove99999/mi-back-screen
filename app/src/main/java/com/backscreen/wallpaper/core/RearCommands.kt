@@ -121,7 +121,16 @@ object RearCommands {
                 newProcess(arrayOf(CMD, "window", "get-display-ime-policy", "-d", displayId.toString()))
             }
             BackScreen.log("Keyboard policy read: exit=${result.code}, out=${result.out.trim().take(240)}, err=${result.err.trim().take(240)}")
-            if (result.code == 0) result.out else null
+            if (result.code == 0 && !result.out.contains("Unknown command", ignoreCase = true)) result.out else {
+                for (service in listOf("window", "input_method")) {
+                    val help = exec(TIMEOUT_MS) { newProcess(arrayOf(CMD, service, "help")) }
+                    val lines = (help.out + "\n" + help.err).lines().filter {
+                        it.contains("ime", true) || it.contains("display", true) || it.contains("keyboard", true) || it.contains("focus", true)
+                    }
+                    BackScreen.log("Keyboard capabilities $service: exit=${help.code}; ${lines.joinToString(" | ").take(1800)}")
+                }
+                null
+            }
         } catch (e: Exception) {
             BackScreen.log("Keyboard policy read error: ${e.message}")
             null
