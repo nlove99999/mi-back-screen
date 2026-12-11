@@ -114,6 +114,13 @@ object RearCommands {
     fun clearRearTimeout() = run(CMD, "settings", "delete", "system", REAR_TIMEOUT)
 
     /** The back screen's density: "Physical density: 450", then "Override density: 260" if set. */
+    fun rearImePolicy(displayId: Int) = read(CMD, "window", "get-display-ime-policy", displayId.toString())
+
+    fun setRearImePolicy(displayId: Int, policy: String): String {
+        if (policy !in setOf("local", "fallback", "hide")) return "failed: invalid IME policy"
+        return run(CMD, "window", "set-display-ime-policy", displayId.toString(), policy)
+    }
+
     fun rearDensity(displayId: Int) = read(CMD, "window", "density", "-d", displayId.toString())
 
     fun setRearDensity(displayId: Int, dpi: Int) =
