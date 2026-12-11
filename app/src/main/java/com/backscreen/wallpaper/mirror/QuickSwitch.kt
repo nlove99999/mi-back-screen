@@ -125,6 +125,7 @@ class QuickSwitch(private val keeper: KeeperService) {
 
     /** [applyTweaks], even while bringing the app back: for when it couldn't leave. Shell thread. */
     private fun setTweaks(rear: Int) {
+        RearTweaks.set(keeper, TweakKind.IME, rear) { _, _ -> "local" }
         val keepLit = MirrorSettings.keepLit(keeper).ms
         if (keepLit == null) {
             RearTweaks.putBack(keeper, TweakKind.TIMEOUT, rear)
