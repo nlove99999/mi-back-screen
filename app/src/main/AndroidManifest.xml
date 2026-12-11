@@ -191,6 +191,17 @@
                 android:value="true" />
         </service>
 
+        <service
+            android:name=".mirror.RearAppsTile"
+            android:exported="true"
+            android:icon="@android:drawable/ic_dialog_dialer"
+            android:label="App posteriori"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Lets the Shizuku app hand this app its connection. -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
