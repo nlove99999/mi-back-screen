@@ -69,6 +69,10 @@
             other app can use; MainActivity acts on what they ask only when it comes this way
             (see LaunchCommand).
         -->
+        <activity android:name=".mirror.RearLauncherActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="com.backscreen.wallpaper.launcher">
+            <meta-data android:name="miui.rear.policy" android:value="1" />
+        </activity>
+
         <activity-alias
             android:name=".CommandLaunch"
             android:exported="false"
