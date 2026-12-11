@@ -287,6 +287,12 @@ class RearNotificationListener : NotificationListenerService() {
         @MainThread
         fun latest(key: String): RearNotification? = shade[key]?.takeIf { instance?.shows(it) == true }
 
+        fun liveNotification(key: String): android.app.Notification? = try {
+            val listener = instance
+            if (listener == null || latest(key)?.otherProfile != false) null
+            else listener.activeNotifications.firstOrNull { it.key == key }?.notification
+        } catch (_: Exception) { null }
+
         /** The section was switched on or off: bind again, or let go (see the class comment). */
         @MainThread
         fun switched(context: Context, on: Boolean) {

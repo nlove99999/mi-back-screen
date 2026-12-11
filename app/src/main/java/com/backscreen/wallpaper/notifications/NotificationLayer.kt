@@ -53,6 +53,7 @@ class NotificationLayer @JvmOverloads constructor(
 
     /** Whether the back screen is lit, so motion shows. The app's preview always is. */
     var isLit: () -> Boolean = { true }
+    var onNoteTap: ((ShownNotification) -> Unit)? = null
 
     /** Something changed that a dimmed back screen should be sent. */
     var onShownChanged: (() -> Unit)? = null
@@ -100,6 +101,7 @@ class NotificationLayer @JvmOverloads constructor(
     init {
         setWillNotDraw(false)
         banner.view.visibility = GONE
+        banner.view.setOnClickListener { bannerShowing?.let { onNoteTap?.invoke(it) } }
         addView(banner.view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP))
         addView(list, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.TOP))
     }
@@ -271,7 +273,16 @@ class NotificationLayer @JvmOverloads constructor(
                     dragging && (Swipes.pushCloses(dx, dy, height) || progress < HALF) -> animateShade(0f)
                     dragging -> animateShade(1f)
                     event.y > list.top + list.translationY + list.height -> animateShade(0f)
-                    else -> animateShade(1f)
+                    else -> {
+                        val y = event.y - list.top - list.translationY
+                        val x = event.x - list.left
+                        val index = (0 until min(items.size, list.childCount)).firstOrNull { i ->
+                            val child = list.getChildAt(i)
+                            child === cards.getOrNull(i)?.view && y >= child.top && y <= child.bottom && x >= child.left && x <= child.right
+                        }
+                        animateShade(1f)
+                        index?.let { onNoteTap?.invoke(items[it]) }
+                    }
                 }
             }
             MotionEvent.ACTION_CANCEL -> animateShade(1f)
