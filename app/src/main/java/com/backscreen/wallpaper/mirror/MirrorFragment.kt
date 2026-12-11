@@ -142,7 +142,7 @@ class MirrorFragment : Fragment(R.layout.fragment_mirror), Refreshable {
     }
 
     private fun selectRearApp() {
-        if (!MirrorSettings.isEnabled(ctx) || shizukuMissing || RearState.lendFor(ctx, LendReason.QUICK_SWITCH) != null) {
+        if (!MirrorSettings.isEnabled(ctx) || shizukuMissing) {
             android.widget.Toast.makeText(ctx, "Attiva Quick Switch e Shizuku; riporta prima eventuali app aperte.", android.widget.Toast.LENGTH_LONG).show()
             return
         }
@@ -159,8 +159,29 @@ class MirrorFragment : Fragment(R.layout.fragment_mirror), Refreshable {
                 val pkg = ordered[index].activityInfo.packageName
                 val launch = pm.getLaunchIntentForPackage(pkg) ?: return@setItems
                 try {
-                    startActivity(launch)
-                    BackScreen.mainHandler.postDelayed({ KeeperService.start(context, KeeperService.ACTION_SEND_SELECTED, pkg) }, 1800L)
+                    fun launchSelected() {
+                        try {
+                            launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            context.startActivity(launch)
+                            BackScreen.mainHandler.postDelayed({ KeeperService.start(context, KeeperService.ACTION_SEND_SELECTED, pkg) }, 1800L)
+                        } catch (e: Exception) {
+                            BackScreen.log("Rear app launch failed: " + e.message)
+                        }
+                    }
+                    val current = RearState.lendFor(context, LendReason.QUICK_SWITCH)
+                    if (current == null) launchSelected()
+                    else if (current.packageName != pkg) {
+                        KeeperService.start(context, KeeperService.ACTION_BRING_BACK)
+                        val wait = object : Runnable {
+                            var attempts = 0
+                            override fun run() {
+                                if (RearState.lendFor(context, LendReason.QUICK_SWITCH) == null) launchSelected()
+                                else if (++attempts < 20) BackScreen.mainHandler.postDelayed(this, 250L)
+                                else BackScreen.log("Rear app switch timed out")
+                            }
+                        }
+                        BackScreen.mainHandler.postDelayed(wait, 250L)
+                    }
                 } catch (e: Exception) {
                     android.widget.Toast.makeText(context, "Impossibile aprire l'app", android.widget.Toast.LENGTH_SHORT).show()
                 }
