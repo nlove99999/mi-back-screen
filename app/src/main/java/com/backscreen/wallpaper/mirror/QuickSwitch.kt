@@ -110,7 +110,12 @@ class QuickSwitch(private val keeper: KeeperService) {
         // With the wallpaper off, Xiaomi's launcher is under the app, and would remove it the first
         // time the back screen dims: restarting Xiaomi's app once, as the wallpaper does, stops that.
         val restarted = RearCommands.restartXiaomiIfUnder(app.packageName, rear)
-        BackScreen.mainHandler.post { keeper.lightForLend(settleMs = if (restarted) XIAOMI_SETTLE_MS else 0L) }
+        BackScreen.mainHandler.post {
+            keeper.lightForLend(settleMs = if (restarted) XIAOMI_SETTLE_MS else 0L)
+            BackScreen.mainHandler.postDelayed({
+                if (this.lend == lend) RearMenuButton.show(keeper, rear)
+            }, 2000L)
+        }
     }
 
     /**
@@ -167,6 +172,7 @@ class QuickSwitch(private val keeper: KeeperService) {
         // As last found, if it can't be found just now; it was found to send the app there.
         val rear = BackScreen.rearIdOrLastKnown(keeper) ?: return BackScreen.log("Quick Switch: no back screen to bring ${lend.packageName} back from")
         bringingBack = true
+        RearMenuButton.hide()
         BackScreen.log("Quick Switch: bringing ${lend.packageName} back ($why)")
         keeper.shell(onUnavailable = {
             bringingBack = false
@@ -227,6 +233,7 @@ class QuickSwitch(private val keeper: KeeperService) {
 
     /** The keeper is stopping. */
     fun stop() {
+        RearMenuButton.hide()
         BackScreen.mainHandler.removeCallbacks(lockCheck)
         darkSince = 0L
     }
