@@ -53,6 +53,7 @@ object RearKeyboard {
         var upper = false
         var numeric = false
         var collapsed = false
+        var menu = false
         fun close() {
             if (!active) return
             active = false
@@ -95,6 +96,25 @@ object RearKeyboard {
                 panel.addView(line)
             }
             row(listOf((if (collapsed) "Tastiera" else "Riduci") to { collapsed = !collapsed; draw() }, "Chiudi" to { close() }))
+            row(listOf("App preferite" to { menu = !menu; draw() }))
+            if (menu) {
+                val pm = app.packageManager
+                val favorites = app.getSharedPreferences("rear_app_favorites", Context.MODE_PRIVATE)
+                    .getStringSet("packages", emptySet()).orEmpty()
+                val apps = favorites.mapNotNull { pkg ->
+                    runCatching { pkg to pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull()
+                }.sortedBy { it.second }
+                for (group in apps.chunked(3)) row(group.map { (pkg, label) ->
+                    label to {
+                        if (pkg != lend.packageName) {
+                            close()
+                            com.backscreen.wallpaper.core.KeeperService.start(app, com.backscreen.wallpaper.core.KeeperService.ACTION_BRING_BACK)
+                            Toast.makeText(app, "Seleziona " + label + " da Mirror.", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                })
+                return
+            }
             if (collapsed) return
             val rows = if (numeric) listOf("1234567890", ".,!?'-") else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
             for (letters in rows) row(letters.map { ch ->
