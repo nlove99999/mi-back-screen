@@ -68,6 +68,7 @@ class MirrorFragment : Fragment(R.layout.fragment_mirror), Refreshable {
         sizeChips = view.findViewById(R.id.sizeChips)
         orientationChips = view.findViewById(R.id.orientationChips)
 
+        view.findViewById<Button>(R.id.selectRearApp).setOnClickListener { selectRearApp() }
         mainSwitch.onCheckedChange = ::switched
         addTileButton.setOnClickListener { addTile() }
         view.findViewById<Button>(R.id.bringBackButton).setOnClickListener {
@@ -102,6 +103,29 @@ class MirrorFragment : Fragment(R.layout.fragment_mirror), Refreshable {
             BackScreen.log(if (checked) "Bring back when the phone locks: on" else "Bring back when the phone locks: off")
             optionChanged()
         }
+    }
+
+    private fun selectRearApp() {
+        if (!MirrorSettings.isEnabled(ctx) || shizukuMissing || RearState.lendFor(ctx, LendReason.QUICK_SWITCH) != null) {
+            android.widget.Toast.makeText(ctx, "Attiva Quick Switch e Shizuku; riporta prima eventuali app aperte.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        val context = requireContext().applicationContext
+        val pm = context.packageManager
+        val apps = pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)
+            .filter { it.activityInfo.packageName != context.packageName }
+            .distinctBy { it.activityInfo.packageName }.sortedBy { it.loadLabel(pm).toString().lowercase() }
+        androidx.appcompat.app.AlertDialog.Builder(requireContext()).setTitle("App sul display posteriore")
+            .setItems(apps.map { it.loadLabel(pm).toString() }.toTypedArray()) { _, index ->
+                val pkg = apps[index].activityInfo.packageName
+                val launch = pm.getLaunchIntentForPackage(pkg) ?: return@setItems
+                try {
+                    startActivity(launch)
+                    BackScreen.mainHandler.postDelayed({ KeeperService.start(context, KeeperService.ACTION_SEND_SELECTED, pkg) }, 1800L)
+                } catch (e: Exception) {
+                    android.widget.Toast.makeText(context, "Impossibile aprire l'app", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
     override fun onResume() {
