@@ -29,11 +29,13 @@ object RearKeyboard {
     private var closeCurrent: (() -> Unit)? = null
 
     fun open(activity: Activity) {
+        BackScreen.log("Rear keyboard open requested")
         closeCurrent?.invoke()
         val app = activity.applicationContext
         val lend = RearState.lendFor(app, LendReason.QUICK_SWITCH) ?: return
         val id = BackScreen.rearIdOrLastKnown(app) ?: return
         if (id <= 0) return
+        BackScreen.log("Rear keyboard overlay permission: " + Settings.canDrawOverlays(app))
         if (!Settings.canDrawOverlays(app)) {
             Toast.makeText(app, "Consenti la visualizzazione sopra altre app, poi tocca di nuovo il nome dell'app.", Toast.LENGTH_LONG).show()
             activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + app.packageName)))
