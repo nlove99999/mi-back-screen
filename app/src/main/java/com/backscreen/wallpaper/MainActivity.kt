@@ -107,8 +107,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         helpItem = toolbar.menu.findItem(R.id.menu_help)
+        toolbar.menu.add(0, 99123, 0, "App display posteriore")
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                99123 -> showRearApps()
                 R.id.menu_help -> AppDialogs.help(this, current)
                 R.id.menu_refresh -> refreshBackScreen()
                 R.id.menu_diagnostics -> DiagnosticsDialog.show(supportFragmentManager)
@@ -169,6 +171,28 @@ class MainActivity : AppCompatActivity() {
             null -> return
         }
         setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))
+    }
+
+    private fun showRearApps() {
+        val names = arrayOf("Google Maps", "WhatsApp", "YouTube")
+        val packages = arrayOf("com.google.android.apps.maps", "com.whatsapp", "com.google.android.youtube")
+        MaterialAlertDialogBuilder(this)
+            .setTitle("App display posteriore")
+            .setItems(names) { _, index ->
+                val launch = packageManager.getLaunchIntentForPackage(packages[index])
+                if (launch == null) {
+                    snackbar("App non installata")
+                } else {
+                    try {
+                        android.widget.Toast.makeText(this, "Apri Quick Switch dal pannello rapido per trasferire l'app", android.widget.Toast.LENGTH_LONG).show()
+                        startActivity(launch)
+                    } catch (e: RuntimeException) {
+                        snackbar("Impossibile aprire l'app")
+                    }
+                }
+            }
+            .setNegativeButton("Chiudi", null)
+            .show()
     }
 
     private fun selectTab(feature: Feature) {
