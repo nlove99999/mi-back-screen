@@ -431,4 +431,5 @@
     <string name="keeper_putting_back">Putting Xiaomi\'s back screen settings back once Shizuku is running</string>
     <string name="keeper_folder_lost">Can\'t open your wallpaper folder. Tap to choose it again.</string>
     <string name="hide">Hide</string>
+    <string name="select_rear_app">Choose app for rear screen</string>
 </resources>
