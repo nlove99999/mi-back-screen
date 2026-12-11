@@ -73,12 +73,17 @@ class QuickSwitch(private val keeper: KeeperService) {
     }
 
     /** Sends the app in front on the main screen to the back screen. */
-    fun send() {
+    fun send() = sendSelected(null)
+
+    fun sendSelected(packageName: String?) {
         if (!MirrorSettings.isEnabled(keeper)) return say(R.string.qs_off)
         if (RearState.owner(keeper) is RearOwner.Lent) return say(R.string.qs_busy)
         val rear = keeper.rearDisplayId() ?: return say(R.string.qs_no_back_screen)
         keeper.shell(onUnavailable = { say(R.string.need_shizuku) }) {
-            val app = RearCommands.taskList()?.let { TaskList.appToSend(it, keeper.packageName) }
+            val app = RearCommands.taskList()?.let { output ->
+                if (packageName == null) TaskList.appToSend(output, keeper.packageName)
+                else TaskList.tasksOf(output, Display.DEFAULT_DISPLAY, packageName).firstOrNull()
+            }
             if (app == null) {
                 BackScreen.log("Quick Switch: no app open to send")
                 BackScreen.mainHandler.post { say(R.string.qs_no_app) }
