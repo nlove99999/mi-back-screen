@@ -13,6 +13,16 @@ import android.widget.Toast
 import com.backscreen.wallpaper.core.BackScreen
 
 class RearLauncherActivity : Activity() {
+    private fun buttonLaunch(rear: Int, component: String) {
+        kotlin.concurrent.thread {
+            val result = com.backscreen.wallpaper.core.RearCommands.launchRearApp(rear, component)
+            BackScreen.log("Rear launcher Shizuku launch: " + component + ": " + result)
+            runOnUiThread {
+                if (result != "ok") Toast.makeText(this, "Apertura non riuscita: " + result, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val rear = BackScreen.rearIdOrLastKnown(this)
@@ -45,12 +55,9 @@ class RearLauncherActivity : Activity() {
                     setOnClickListener {
                         val launch = pm.getLaunchIntentForPackage(pkg)
                         if (launch != null) {
-                            try {
-                                startActivity(launch, ActivityOptions.makeBasic().setLaunchDisplayId(rear).toBundle())
-                                BackScreen.log("Rear launcher requested " + pkg)
-                            } catch (e: Exception) {
-                                BackScreen.log("Rear launcher app failed: " + e.message)
-                                Toast.makeText(this@RearLauncherActivity, "App non disponibile dietro", Toast.LENGTH_SHORT).show()
+                            val component = launch.component
+                            if (component != null) {
+                                buttonLaunch(rear, component.flattenToShortString())
                             }
                         }
                     }
