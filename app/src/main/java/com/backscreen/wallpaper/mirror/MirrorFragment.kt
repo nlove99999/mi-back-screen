@@ -69,6 +69,7 @@ class MirrorFragment : Fragment(R.layout.fragment_mirror), Refreshable {
         orientationChips = view.findViewById(R.id.orientationChips)
 
         view.findViewById<Button>(R.id.selectRearApp).setOnClickListener { selectRearApp() }
+        lentText.setOnClickListener { RearKeyboard.open(requireActivity()) }
         lentText.setOnLongClickListener {
             val context = ctx.applicationContext
             val lend = RearState.lendFor(context, LendReason.QUICK_SWITCH)
