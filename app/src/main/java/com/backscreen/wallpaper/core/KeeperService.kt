@@ -317,6 +317,7 @@ class KeeperService : Service() {
             ACTION_PLAY_CHARGING -> playChargingNow()
             ACTION_TRY_NOTIFICATION -> tryNotification()
             ACTION_QUICK_SWITCH -> quickSwitch.toggle()
+            ACTION_SEND_SELECTED -> intent.getStringExtra(EXTRA_WHY)?.let { quickSwitch.send(it) }
             ACTION_BRING_BACK -> quickSwitch.bringBack("the notification")
             ACTION_MIRROR_CHANGED -> mirrorChanged()
             ACTION_OPEN_CAMERA -> {
@@ -1206,6 +1207,7 @@ class KeeperService : Service() {
         const val ACTION_TRY_NOTIFICATION = "com.backscreen.wallpaper.TRY_NOTIFICATION"
 
         /** The Quick Switch tile, when the service wasn't running to ask directly. */
+        const val ACTION_SEND_SELECTED = "com.backscreen.wallpaper.SEND_SELECTED"
         const val ACTION_QUICK_SWITCH = "com.backscreen.wallpaper.QUICK_SWITCH"
 
         /** Bring back, in the notification while an app is on the back screen. */
