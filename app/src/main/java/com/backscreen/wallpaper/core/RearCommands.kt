@@ -122,13 +122,15 @@ object RearCommands {
             }
             BackScreen.log("Keyboard policy read: exit=${result.code}, out=${result.out.trim().take(240)}, err=${result.err.trim().take(240)}")
             if (result.code == 0 && !result.out.contains("Unknown command", ignoreCase = true)) result.out else {
-                for (service in listOf("window", "input_method")) {
-                    val help = exec(TIMEOUT_MS) { newProcess(arrayOf(CMD, service, "help")) }
+                for (service in listOf("input_method")) {
+                    val help = exec(TIMEOUT_MS) { newProcess(arrayOf(CMD, service, "ime", "help")) }
                     val lines = (help.out + "\n" + help.err).lines().filter {
                         it.contains("ime", true) || it.contains("display", true) || it.contains("keyboard", true) || it.contains("focus", true)
                     }
                     BackScreen.log("Keyboard capabilities $service: exit=${help.code}; ${lines.joinToString(" | ").take(1800)}")
                 }
+                val inputHelp = exec(TIMEOUT_MS) { newProcess(arrayOf(INPUT, "help")) }
+                BackScreen.log("Rear input capabilities: ${(inputHelp.out + inputHelp.err).trim().take(1800)}")
                 null
             }
         } catch (e: Exception) {
