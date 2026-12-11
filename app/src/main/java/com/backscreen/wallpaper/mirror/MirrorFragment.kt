@@ -69,7 +69,23 @@ class MirrorFragment : Fragment(R.layout.fragment_mirror), Refreshable {
         orientationChips = view.findViewById(R.id.orientationChips)
 
         view.findViewById<Button>(R.id.selectRearApp).setOnClickListener { selectRearApp() }
-        lentText.setOnClickListener { RearKeyboard.open(requireActivity()) }
+        val keyboardButton = Button(requireContext()).apply {
+            text = "Apri tastiera posteriore"
+            setOnClickListener {
+                BackScreen.log("Rear keyboard button pressed")
+                try {
+                    RearKeyboard.open(requireActivity())
+                } catch (e: Exception) {
+                    BackScreen.log("Rear keyboard open failed: " + e.message)
+                    android.widget.Toast.makeText(ctx, "Impossibile aprire la tastiera", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        val bring = view.findViewById<Button>(R.id.bringBackButton)
+        (bring.parent as? android.view.ViewGroup)?.let { parent ->
+            parent.addView(keyboardButton, parent.indexOfChild(bring))
+        }
+        lentText.setOnClickListener { keyboardButton.performClick() }
         lentText.setOnLongClickListener {
             val context = ctx.applicationContext
             val lend = RearState.lendFor(context, LendReason.QUICK_SWITCH)
