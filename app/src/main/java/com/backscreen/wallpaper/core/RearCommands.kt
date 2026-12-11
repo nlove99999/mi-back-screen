@@ -61,6 +61,12 @@ object RearCommands {
         "--es", EXTRA_TOKEN, token,
     )
 
+    fun launchRearApp(displayId: Int, component: String): String {
+        if (displayId <= 0 || !component.contains("/")) return "invalid target"
+        return run(AM, "start", "--display", displayId.toString(), "--user", "current",
+            "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", component)
+    }
+
     fun moveTaskToDisplay(taskId: Int, displayId: Int) =
         run(AM, "display", "move-stack", taskId.toString(), displayId.toString())
 
