@@ -326,9 +326,21 @@ class RearHostActivity : Activity() {
             hint = "Scrivi un messaggio"
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         }
+        val panel = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            addView(field)
+            val phrases = listOf("Ok", "Va bene", "Ti rispondo dopo", "Grazie", "Sì", "No")
+            for (phrase in phrases) {
+                addView(android.widget.Button(context).apply {
+                    text = phrase
+                    setOnClickListener { field.setText(phrase) }
+                })
+            }
+        }
+        val scroll = android.widget.ScrollView(this).apply { addView(panel) }
         val dialog = android.app.AlertDialog.Builder(this)
             .setTitle("Rispondi su WhatsApp")
-            .setView(field)
+            .setView(scroll)
             .setNegativeButton("Annulla", null)
             .setPositiveButton("Invia", null)
             .create()
@@ -340,6 +352,14 @@ class RearHostActivity : Activity() {
             }
         }
         dialog.show()
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE or WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        field.requestFocus()
+        field.post {
+            if (dialog.isShowing && !PhoneLock.isLocked(this)) {
+                field.context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.showSoftInput(field, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
     }
 
     /** The clock fades out while the charging animation or the notification list shows over it. */
