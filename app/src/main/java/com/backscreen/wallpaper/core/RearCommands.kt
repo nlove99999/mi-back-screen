@@ -114,6 +114,8 @@ object RearCommands {
     fun clearRearTimeout() = run(CMD, "settings", "delete", "system", REAR_TIMEOUT)
 
     /** The back screen's density: "Physical density: 450", then "Override density: 260" if set. */
+    fun testRearText(displayId: Int) = run(INPUT, "-d", displayId.toString(), "text", "Test123")
+
     fun rearImePolicy(displayId: Int): String? {
         if (!isReady()) return null
         return try {
