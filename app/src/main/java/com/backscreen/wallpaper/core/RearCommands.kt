@@ -114,6 +114,17 @@ object RearCommands {
     fun clearRearTimeout() = run(CMD, "settings", "delete", "system", REAR_TIMEOUT)
 
     /** The back screen's density: "Physical density: 450", then "Override density: 260" if set. */
+    fun rearKeyboardKey(displayId: Int, key: String): String {
+        if (displayId <= 0) return "invalid display"
+        return when {
+            key == "DEL" -> run(INPUT, "-d", displayId.toString(), "keyevent", "KEYCODE_DEL")
+            key == "SPACE" -> run(INPUT, "-d", displayId.toString(), "keyevent", "KEYCODE_SPACE")
+            key.length == 1 && key[0] in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?'-" ->
+                run(INPUT, "-d", displayId.toString(), "text", key)
+            else -> "unsupported key"
+        }
+    }
+
     fun testRearText(displayId: Int) = run(INPUT, "-d", displayId.toString(), "text", "Test123")
 
     fun rearImePolicy(displayId: Int): String? {
