@@ -24,7 +24,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
 
       - name: Unit tests, lint and an unsigned release build
-        run: ./gradlew testDebugUnitTest lintDebug assembleRelease
+        run: ./gradlew testDebugUnitTest lintDebug assembleRelease assembleDebug
 
       - name: Upload the reports
         if: always()
@@ -32,3 +32,10 @@ jobs:
         with:
           name: reports
           path: app/build/reports
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Mi-Back-Screen-test
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
