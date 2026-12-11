@@ -306,6 +306,7 @@ class RearHostActivity : Activity() {
             setPadding(camera.left, camera.top, camera.right, camera.bottom)
             isLit = { this@RearHostActivity.isLit() }
             onShownChanged = { this@RearHostActivity.onShownChanged() }
+            onNoteTap = { note -> replyToNote(note) }
             onShadeShown = { shown ->
                 shadeShown = shown
                 fadeClock()
@@ -317,6 +318,40 @@ class RearHostActivity : Activity() {
             }
         }
         root.addView(notifications)
+    }
+
+    private fun replyToNote(note: ShownNotification) {
+        if (PhoneLock.isLocked(this)) {
+            android.widget.Toast.makeText(this, "Sblocca prima il telefono", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val notification = RearNotificationListener.liveNotification(note.key) ?: return
+        val action = notification.actions?.firstOrNull { a -> a.remoteInputs?.any { it.allowFreeFormInput } == true }
+        val dialog = android.app.AlertDialog.Builder(this).setTitle(note.appName)
+            .setNegativeButton(android.R.string.cancel, null)
+        if (action != null) {
+            val input = android.widget.EditText(this).apply { hint = "Scrivi o detta il messaggio"; inputType = android.text.InputType.TYPE_CLASS_TEXT }
+            dialog.setView(input).setPositiveButton("Rispondi") { _, _ ->
+                val message = input.text.toString().trim()
+                if (message.isEmpty() || PhoneLock.isLocked(this)) return@setPositiveButton
+                val current = RearNotificationListener.liveNotification(note.key)?.actions?.firstOrNull { a -> a.remoteInputs?.any { it.allowFreeFormInput } == true } ?: return@setPositiveButton
+                val inputs = current.remoteInputs?.filter { it.allowFreeFormInput }?.toTypedArray() ?: return@setPositiveButton
+                val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, message) } }
+                val intent = android.content.Intent()
+                android.app.RemoteInput.addResultsToIntent(inputs, intent, results)
+                try { current.actionIntent.send(this, 0, intent) }
+                catch (_: Exception) { android.widget.Toast.makeText(this, "Risposta non inviata", android.widget.Toast.LENGTH_SHORT).show() }
+            }
+        } else {
+            dialog.setMessage("Questa notifica non offre una risposta rapida.")
+        }
+        if (notification.contentIntent != null) dialog.setNeutralButton("Apri") { _, _ ->
+            if (!PhoneLock.isLocked(this)) try {
+                val options = android.app.ActivityOptions.makeBasic().setLaunchDisplayId(display?.displayId ?: 0)
+                RearNotificationListener.liveNotification(note.key)?.contentIntent?.send(this, 0, null, null, null, null, options.toBundle())
+            } catch (_: Exception) { android.widget.Toast.makeText(this, "Apertura non consentita", android.widget.Toast.LENGTH_SHORT).show() }
+        }
+        dialog.show()
     }
 
     /** The clock fades out while the charging animation or the notification list shows over it. */
