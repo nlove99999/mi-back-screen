@@ -1,0 +1,130 @@
+package com.backscreen.wallpaper.mirror
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
+import android.hardware.display.DisplayManager
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.Toast
+import com.backscreen.wallpaper.core.BackScreen
+import com.backscreen.wallpaper.core.RearCommands
+import com.backscreen.wallpaper.core.RearState
+import com.backscreen.wallpaper.core.LendReason
+import java.util.concurrent.Executors
+
+object RearKeyboard {
+    private val worker = Executors.newSingleThreadExecutor()
+    private val handler = Handler(Looper.getMainLooper())
+    private var closeCurrent: (() -> Unit)? = null
+
+    fun open(activity: Activity) {
+        closeCurrent?.invoke()
+        val app = activity.applicationContext
+        val lend = RearState.lendFor(app, LendReason.QUICK_SWITCH) ?: return
+        val id = BackScreen.rearIdOrLastKnown(app) ?: return
+        if (id <= 0) return
+        if (!Settings.canDrawOverlays(app)) {
+            Toast.makeText(app, "Consenti la visualizzazione sopra altre app, poi tocca di nuovo il nome dell'app.", Toast.LENGTH_LONG).show()
+            activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + app.packageName)))
+            return
+        }
+        val display = app.getSystemService(DisplayManager::class.java).getDisplay(id) ?: return
+        val context = app.createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        val wm = context.getSystemService(WindowManager::class.java)
+        val panel = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(38, 29, 34))
+                cornerRadius = 12f
+            }
+        }
+        var active = true
+        var upper = false
+        var numeric = false
+        var collapsed = false
+        fun close() {
+            if (!active) return
+            active = false
+            runCatching { wm.removeViewImmediate(panel) }
+            closeCurrent = null
+        }
+        fun send(key: String) {
+            worker.execute {
+                if (active && RearState.lendFor(app, LendReason.QUICK_SWITCH) == lend) {
+                    val result = RearCommands.rearKeyboardKey(id, key)
+                    if (result != "ok") BackScreen.log("Rear keyboard key failed: " + result)
+                }
+            }
+        }
+        fun draw() {
+            panel.removeAllViews()
+            fun row(keys: List<Pair<String, () -> Unit>>) {
+                val line = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+                for ((label, action) in keys) {
+                    val button = Button(context).apply {
+                        text = label
+                        isAllCaps = false
+                        textSize = 12f
+                        minWidth = 0
+                        minimumWidth = 0
+                        minHeight = 0
+                        minimumHeight = 0
+                        setPadding(0, 0, 0, 0)
+                        setTextColor(Color.WHITE)
+                        background = GradientDrawable().apply {
+                            setColor(Color.rgb(105, 68, 84))
+                            cornerRadius = 8f
+                        }
+                        setOnClickListener { action() }
+                    }
+                    val lp = LinearLayout.LayoutParams(0, (display.height * 0.095f).toInt().coerceAtLeast(32), 1f)
+                    lp.setMargins(2, 2, 2, 2)
+                    line.addView(button, lp)
+                }
+                panel.addView(line)
+            }
+            row(listOf((if (collapsed) "Tastiera" else "Riduci") to { collapsed = !collapsed; draw() }, "Chiudi" to { close() }))
+            if (collapsed) return
+            val rows = if (numeric) listOf("1234567890", ".,!?'-") else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+            for (letters in rows) row(letters.map { ch ->
+                val key = if (upper) ch.uppercaseChar().toString() else ch.toString()
+                key to { send(key) }
+            })
+            row(listOf("↑" to { upper = !upper; draw() }, "123/ABC" to { numeric = !numeric; draw() }, "Spazio" to { send("SPACE") }, "⌫" to { send("DEL") }))
+        }
+        draw()
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.BOTTOM }
+        try {
+            wm.addView(panel, params)
+            closeCurrent = { close() }
+            BackScreen.log("Rear keyboard overlay opened on display " + id)
+            handler.post(object : Runnable {
+                override fun run() {
+                    if (!active) return
+                    if (RearState.lendFor(app, LendReason.QUICK_SWITCH) != lend || !RearCommands.isReady()) close()
+                    else handler.postDelayed(this, 500)
+                }
+            })
+        } catch (e: Exception) {
+            active = false
+            BackScreen.log("Rear keyboard overlay failed: " + e.message)
+            Toast.makeText(app, "HyperOS non ha aperto la tastiera posteriore.", Toast.LENGTH_LONG).show()
+        }
+    }
+}
