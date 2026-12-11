@@ -63,6 +63,8 @@ class NotificationLayer @JvmOverloads constructor(
     /** The list has gone back up. */
     var onShadeClosed: (() -> Unit)? = null
 
+    var onMessageTap: ((ShownNotification) -> Unit)? = null
+
     private var textColor = Color.WHITE
     private var cardColor = Color.BLACK
 
@@ -271,7 +273,15 @@ class NotificationLayer @JvmOverloads constructor(
                     dragging && (Swipes.pushCloses(dx, dy, height) || progress < HALF) -> animateShade(0f)
                     dragging -> animateShade(1f)
                     event.y > list.top + list.translationY + list.height -> animateShade(0f)
-                    else -> animateShade(1f)
+                    else -> {
+                        animateShade(1f)
+                        val localY = event.y - list.top - list.translationY
+                        val index = (0 until minOf(items.size, list.childCount)).firstOrNull { i ->
+                            val child = list.getChildAt(i)
+                            localY >= child.top && localY <= child.bottom && cards.getOrNull(i)?.view === child
+                        }
+                        index?.let { onMessageTap?.invoke(items[it]) }
+                    }
                 }
             }
             MotionEvent.ACTION_CANCEL -> animateShade(1f)
