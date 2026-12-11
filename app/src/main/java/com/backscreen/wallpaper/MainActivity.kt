@@ -184,8 +184,20 @@ class MainActivity : AppCompatActivity() {
                     snackbar("App non installata")
                 } else {
                     try {
-                        android.widget.Toast.makeText(this, "Apri Quick Switch dal pannello rapido per trasferire l'app", android.widget.Toast.LENGTH_LONG).show()
-                        startActivity(launch)
+                        if (!RearCommands.isReady()) {
+                            needShizuku()
+                        } else {
+                            val keeper = KeeperService.instance
+                            startActivity(launch)
+                            if (keeper != null && keeper.quickSwitch.lend == null) {
+                                val selectedPackage = packages[index]
+                                BackScreen.mainHandler.postDelayed({
+                                    if (KeeperService.instance === keeper) keeper.quickSwitch.sendSelected(selectedPackage)
+                                }, 1800L)
+                            } else {
+                                android.widget.Toast.makeText(this, "Usa Quick Switch per trasferire l'app quando il display è libero", android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
                     } catch (e: RuntimeException) {
                         snackbar("Impossibile aprire l'app")
                     }
