@@ -125,6 +125,22 @@ enum class TweakKind(val key: String, val label: String) {
      * Whether the back screen is turned. It turns only with both a locked rotation and the display
      * fixed to it; HyperOS ignores the lock on its own (checked on the phone).
      */
+    IME("ime", "Back screen keyboard") {
+        override fun read(rear: Int): Current? {
+            val raw = RearCommands.rearImePolicy(rear) ?: return null
+            val value = when (raw.trim().lowercase()) {
+                "0", "local" -> "local"
+                "1", "fallback" -> "fallback"
+                "2", "hide" -> "hide"
+                else -> return null
+            }
+            return Current(value, raw)
+        }
+        override fun write(rear: Int, value: String?): String {
+            return RearCommands.setRearImePolicy(rear, value ?: return "failed: unknown original policy")
+        }
+    },
+
     ROTATION("rotation", "Back screen rotation") {
         override fun read(rear: Int): Current? {
             val user = RearCommands.rearUserRotation(rear) ?: return null
