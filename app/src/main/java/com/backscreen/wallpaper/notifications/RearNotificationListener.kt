@@ -287,6 +287,33 @@ class RearNotificationListener : NotificationListenerService() {
         @MainThread
         fun latest(key: String): RearNotification? = shade[key]?.takeIf { instance?.shows(it) == true }
 
+        private fun replyAction(key: String): Notification.Action? {
+            val listener = instance ?: return null
+            if (com.backscreen.wallpaper.core.PhoneLock.isLocked(listener)) return null
+            if (latest(key)?.packageName !in setOf("com.whatsapp", "com.whatsapp.w4b")) return null
+            return try {
+                listener.activeNotifications.firstOrNull { it.key == key }?.notification?.actions
+                    ?.firstOrNull { action -> action.remoteInputs?.any { it.allowFreeFormInput } == true &&
+                        action.semanticAction == Notification.Action.SEMANTIC_ACTION_REPLY }
+            } catch (_: RuntimeException) { null }
+        }
+
+        fun canReply(key: String) = replyAction(key) != null
+
+        fun reply(key: String, message: String): Boolean {
+            val listener = instance ?: return false
+            val action = replyAction(key) ?: return false
+            val input = action.remoteInputs?.firstOrNull { it.allowFreeFormInput } ?: return false
+            if (message.isBlank()) return false
+            return try {
+                val intent = android.content.Intent()
+                val results = android.os.Bundle().apply { putCharSequence(input.resultKey, message) }
+                android.app.RemoteInput.addResultsToIntent(arrayOf(input), intent, results)
+                action.actionIntent.send(listener, 0, intent)
+                true
+            } catch (_: Exception) { false }
+        }
+
         /** The section was switched on or off: bind again, or let go (see the class comment). */
         @MainThread
         fun switched(context: Context, on: Boolean) {
