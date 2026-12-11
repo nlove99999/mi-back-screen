@@ -61,6 +61,12 @@ object RearCommands {
         "--es", EXTRA_TOKEN, token,
     )
 
+    fun launchRearAppOnMain(component: String): String {
+        if (!component.contains("/")) return "invalid target"
+        return run(AM, "start", "--display", "0", "--user", "current",
+            "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-n", component)
+    }
+
     fun launchRearApp(displayId: Int, component: String): String {
         if (displayId <= 0 || !component.contains("/")) return "invalid target"
         return run(AM, "start", "--display", displayId.toString(), "--user", "current",
