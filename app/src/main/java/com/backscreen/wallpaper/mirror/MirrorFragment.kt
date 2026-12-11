@@ -86,6 +86,25 @@ class MirrorFragment : Fragment(R.layout.fragment_mirror), Refreshable {
             parent.addView(keyboardButton, parent.indexOfChild(bring))
         }
         lentText.setOnClickListener { keyboardButton.performClick() }
+        val select = view.findViewById<Button>(R.id.selectRearApp)
+        (select.parent as? android.view.ViewGroup)?.let { parent ->
+            val menuButton = Button(requireContext()).apply {
+                text = "Apri menu app dietro"
+                setOnClickListener {
+                    val rear = BackScreen.rearIdOrLastKnown(ctx)
+                    if (rear != null && rear > 0) {
+                        try {
+                            startActivity(android.content.Intent(ctx, RearLauncherActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                android.app.ActivityOptions.makeBasic().setLaunchDisplayId(rear).toBundle())
+                        } catch (e: Exception) {
+                            BackScreen.log("Rear launcher failed: " + e.message)
+                            android.widget.Toast.makeText(ctx, "Menu posteriore non disponibile", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+            parent.addView(menuButton, parent.indexOfChild(select) + 1)
+        }
         lentText.setOnLongClickListener {
             val context = ctx.applicationContext
             val lend = RearState.lendFor(context, LendReason.QUICK_SWITCH)
