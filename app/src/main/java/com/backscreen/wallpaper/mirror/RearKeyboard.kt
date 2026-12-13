@@ -66,7 +66,10 @@ object RearKeyboard {
             worker.execute {
                 if (active && RearState.lendFor(app, LendReason.QUICK_SWITCH) == lend) {
                     val result = RearCommands.rearKeyboardKey(id, key)
-                    if (result != "ok") BackScreen.log("Rear keyboard key failed: " + result)
+                    if (result != "ok") {
+                        BackScreen.log("Errore tastiera posteriore: " + result)
+                        handler.post { if (active) Toast.makeText(app, "Tasto non inviato: " + result, Toast.LENGTH_SHORT).show() }
+                    }
                 }
             }
         }
@@ -97,7 +100,7 @@ object RearKeyboard {
                 }
                 panel.addView(line)
             }
-            row(listOf((if (collapsed) "Tastiera" else "Riduci") to { collapsed = !collapsed; draw() }, "Chiudi" to { close() }))
+            row(listOf((if (collapsed) "Tastiera" else "Riduci") to { collapsed = !collapsed; draw() }, "Indietro" to { send("BACK") }, "Chiudi" to { close() }))
             row(listOf("App preferite" to { menu = !menu; draw() }))
             if (menu) {
                 val pm = app.packageManager
@@ -111,7 +114,7 @@ object RearKeyboard {
                         if (pkg != lend.packageName) {
                             close()
                             com.backscreen.wallpaper.core.KeeperService.start(app, com.backscreen.wallpaper.core.KeeperService.ACTION_BRING_BACK)
-                            Toast.makeText(app, "Seleziona " + label + " da Mirror.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(app, "Seleziona " + label + " da App posteriori.", Toast.LENGTH_LONG).show()
                         }
                     }
                 })
@@ -123,7 +126,7 @@ object RearKeyboard {
                 val key = if (upper) ch.uppercaseChar().toString() else ch.toString()
                 key to { send(key) }
             })
-            row(listOf("↑" to { upper = !upper; draw() }, "123/ABC" to { numeric = !numeric; draw() }, "Spazio" to { send("SPACE") }, "⌫" to { send("DEL") }))
+            row(listOf("↑" to { upper = !upper; draw() }, "123/ABC" to { numeric = !numeric; draw() }, "Spazio" to { send("SPACE") }, "⌫" to { send("DEL") }, "Invio" to { send("ENTER") }))
         }
         draw()
         val params = WindowManager.LayoutParams(
