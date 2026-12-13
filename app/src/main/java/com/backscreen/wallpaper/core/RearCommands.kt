@@ -129,10 +129,16 @@ object RearCommands {
     fun rearKeyboardKey(displayId: Int, key: String): String {
         if (displayId <= 0) return "invalid display"
         return when {
+            key == "ENTER" -> run(INPUT, "-d", displayId.toString(), "keyevent", "KEYCODE_ENTER")
+            key == "BACK" -> pressBack(displayId)
             key == "DEL" -> run(INPUT, "-d", displayId.toString(), "keyevent", "KEYCODE_DEL")
             key == "SPACE" -> run(INPUT, "-d", displayId.toString(), "keyevent", "KEYCODE_SPACE")
             key.length == 1 && key[0] in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,!?'-" ->
-                run(INPUT, "-d", displayId.toString(), "text", key)
+                if (key[0].isLetterOrDigit()) {
+                    val code = if (key[0].isDigit()) 7 + (key[0] - '0') else 29 + (key[0].lowercaseChar() - 'a')
+                    if (key[0].isUpperCase()) run(INPUT, "-d", displayId.toString(), "keycombination", "KEYCODE_SHIFT_LEFT", code.toString())
+                    else run(INPUT, "-d", displayId.toString(), "keyevent", code.toString())
+                } else run(INPUT, "-d", displayId.toString(), "text", key)
             else -> "unsupported key"
         }
     }
