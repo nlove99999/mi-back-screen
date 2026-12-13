@@ -1,6 +1,7 @@
 package com.backscreen.wallpaper.mirror
 
 import android.app.Activity
+import android.app.Presentation
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -42,8 +43,8 @@ object RearKeyboard {
             return
         }
         val display = app.getSystemService(DisplayManager::class.java).getDisplay(id) ?: return
-        val context = app.createDisplayContext(display).createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
-        val wm = context.getSystemService(WindowManager::class.java)
+        val presentation = Presentation(app, display)
+        val context = presentation.context
         val panel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -59,7 +60,7 @@ object RearKeyboard {
         fun close() {
             if (!active) return
             active = false
-            runCatching { wm.removeViewImmediate(panel) }
+            runCatching { presentation.dismiss() }
             closeCurrent = null
         }
         fun send(key: String) {
@@ -129,16 +130,20 @@ object RearKeyboard {
             row(listOf("↑" to { upper = !upper; draw() }, "123/ABC" to { numeric = !numeric; draw() }, "Spazio" to { send("SPACE") }, "⌫" to { send("DEL") }, "Invio" to { send("ENTER") }))
         }
         draw()
-        val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.BOTTOM }
         try {
-            wm.addView(panel, params)
+            presentation.setContentView(panel)
+            val window = presentation.window ?: error("Finestra non disponibile")
+            window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            window.setBackgroundDrawableResource(android.R.color.transparent)
+            window.setGravity(Gravity.BOTTOM)
+            presentation.show()
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+            panel.post {
+                BackScreen.log("Tastiera: display=" + panel.display?.displayId + ", visibile=" + panel.isShown + ", dimensioni=" + panel.width + "x" + panel.height)
+            }
             closeCurrent = { close() }
-            BackScreen.log("Rear keyboard overlay opened on display " + id)
+            BackScreen.log("Finestra tastiera dedicata aperta sul display " + id)
             handler.post(object : Runnable {
                 override fun run() {
                     if (!active) return
@@ -148,7 +153,8 @@ object RearKeyboard {
             })
         } catch (e: Exception) {
             active = false
-            BackScreen.log("Rear keyboard overlay failed: " + e.message)
+            runCatching { presentation.dismiss() }
+            BackScreen.log("Errore finestra tastiera dedicata: " + e.message)
             Toast.makeText(app, "HyperOS non ha aperto la tastiera posteriore.", Toast.LENGTH_LONG).show()
         }
     }
